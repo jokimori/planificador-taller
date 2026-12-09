@@ -52,6 +52,8 @@ h2:first-child{margin-top:0}
 .items{display:grid;gap:4px}
 .items button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--bg);min-height:42px}
 .items button span{font-size:13px;color:var(--mute);white-space:nowrap}
+.items .sub{grid-column:1/-1;font-size:14px;font-weight:600;color:var(--mute);margin:10px 0 2px}
+.items .sub:first-child{margin-top:0}
 .fab{display:grid;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -122,15 +124,15 @@ textarea{min-height:90px;font-size:13px;font-family:ui-monospace,monospace}
       <label>Tipo<select id="f_t"></select></label>
       <label>Nombre<input id="f_n" placeholder="Ej: Estantería de lanas"></label>
       <div class="row">
-        <label>Ancho<input id="f_w" type="number" min="5" step="5" inputmode="numeric"></label>
-        <label>Prof.<input id="f_d" type="number" min="2" step="5" inputmode="numeric"></label>
+        <label>Largo<input id="f_w" type="number" min="5" step="5" inputmode="numeric"></label>
+        <label>Ancho<input id="f_d" type="number" min="2" step="5" inputmode="numeric"></label>
         <label>Alto<input id="f_h" type="number" min="5" step="5" inputmode="numeric"></label>
       </div>
       <label id="f_shw">Cantidad de estantes<input id="f_sh" type="number" min="1" max="10" value="4"></label>
       <button class="pri" type="submit">Agregar al plano</button>
     </form>
     <h2>Muebles listos</h2>
-    <p class="hint">Medidas en cm (ancho × prof. × alto). Tocá uno y aparece en el local; después arrastralo.</p>
+    <p class="hint">Medidas en cm: largo × ancho × alto. Tocá uno y aparece en el local; después arrastralo.</p>
     <div class="items" id="lib"></div>
   </aside>
 
@@ -402,11 +404,12 @@ function drawInsp(){
  insp.innerHTML=`<h2>${esc(T[it.t].n)}</h2><p class="hint"><button class="lnk" id="back">Volver al espacio</button> · Arrastrá el círculo para girar y el cuadrado para cambiar la medida.</p>
  <label>Nombre<input data-k="name" value="${esc(it.name)}"></label>
  <label style="margin-top:8px">Tipo<select data-k="t">${typeOpts(it.t)}</select></label>
- <div class="row" style="margin-top:8px"><label>Ancho<input data-k="w" type="number" min="5" step="5" value="${it.w}"></label><label>Prof.<input data-k="d" type="number" min="2" step="5" value="${it.d}"></label><label>Alto<input data-k="h" type="number" min="5" step="5" value="${it.h}"></label></div>
+ <div class="row" style="margin-top:8px"><label>Largo<input data-k="w" type="number" min="5" step="5" value="${it.w}"></label><label>Ancho<input data-k="d" type="number" min="2" step="5" value="${it.d}"></label><label>Alto<input data-k="h" type="number" min="5" step="5" value="${it.h}"></label></div>
  <div class="row" style="margin-top:8px"><label>X<input data-k="x" type="number" step="5" value="${it.x}"></label><label>Y<input data-k="y" type="number" step="5" value="${it.y}"></label><label>Giro °<input data-k="r" type="number" step="15" value="${it.r}"></label></div>
  <div class="acts"><button data-a="rl">Girar −90°</button><button data-a="rr">Girar +90°</button></div>
  <label style="margin-top:10px">Color</label><div class="sw">${SW.map(c=>`<button data-c="${c}" class="${c===it.c?'on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}<input type="color" data-k="c" value="${esc(it.c)}" aria-label="Otro color"></div>
  ${shelf?`<label style="margin-top:12px">Frente<select data-k="cl">${[['abierta','Abierta'],['puertas','Con puertas'],['cortina','Con cortina']].map(([v,n])=>`<option value="${v}" ${v===it.cl?'selected':''}>${n}</option>`).join('')}</select></label>
+ <label style="margin-top:8px">Distancia entre estantes (cm, vacío = parejos)<input data-k="sp" type="number" min="5" step="5" value="${it.sp||''}"></label>
  <h2>Estantes, de arriba a abajo</h2><p class="hint">Escribí qué va en cada uno.</p>
  <div class="elev" id="elev" style="width:${Math.min(250,Math.max(150,it.w*1.6))}px;height:${Math.min(340,Math.max(200,it.sh.length*50))}px">${it.sh.map((s,i)=>`<div><i style="background:${hc(s)}"></i><input data-s="${i}" value="${esc(s)}" aria-label="Estante ${i+1}"></div>`).join('')}</div>
  <div class="acts" style="justify-content:center;margin-top:0"><button data-a="s+">+ estante</button><button data-a="s-">− estante</button></div>`:''}
@@ -426,6 +429,7 @@ insp.addEventListener('input',e=>{
  else if(k==='name'||k==='c')it[k]=t.value;
  else if(k==='t'){it.t=t.value;if(it.t==='estanteria'&&!it.sh){it.sh=['Estante 1','Estante 2','Estante 3','Estante 4'];it.cl='abierta'}drawInsp()}
  else if(k==='cl'){it.cl=t.value;it.m=t.value==='abierta'?1:0;const c=insp.querySelector('[data-k="m"]');if(c)c.checked=!!it.m}
+ else if(k==='sp'){it.sp=Math.max(0,+t.value||0)}
  else{const v=+t.value;if(!isFinite(t.value===''?NaN:v))return;it[k]=k==='r'?((v%360)+360)%360:v}
  refresh();persist();
 });
@@ -446,9 +450,18 @@ insp.addEventListener('click',e=>{
 });
 
 /* library + fabricate */
-$('#lib').innerHTML=Object.entries(T).map(([k,d])=>`<button data-t="${k}">${d.n}<span>${d.w}×${d.d}×${d.h}</span></button>`).join('')+`<button data-t="etapas">Estantería por etapas<span>120×40×200</span></button>`;
+const MINE={
+ pinipon:()=>mk('mesa',{name:'Mesa pinipon',w:55,d:30,h:50}),
+ lana:()=>mk('estanteria',{name:'Mueble lana',w:55,d:39,h:91,m:1,sh:['Lana','Lana']}),
+ plantas:()=>mk('estanteria',{name:'Mueble plantas',w:100,d:30,h:80,c:'#a9774f',m:0,sh:['Plantas','Plantas']}),
+ vidriera:()=>mk('estanteria',{name:'Mueble vidriera',w:120,d:40,h:200,c:'#d8b98c',m:0,sp:60,sh:['Estante 1','Estante 2','Estante 3']}),
+ pedestal:()=>mk('otro',{name:'Pedestal',w:40,d:40,h:100,c:'#f1efe9'}),
+ etapas:()=>mk('estanteria',{name:'Estantería por etapas',w:120,sh:['Lana cardada (vellón)','Telas base para afieltrar','Para terminar: ruedos','Para terminar: planchado','Para terminar: afieltrar']})
+};
+const libBtn=(a,it)=>`<button ${a}>${esc(it.name)}<span>${it.w}×${it.d}×${it.h}</span></button>`;
+$('#lib').innerHTML=`<div class="sub">Muebles del taller</div>`+['pinipon','lana','plantas','vidriera','pedestal'].map(k=>libBtn(`data-p="${k}"`,MINE[k]())).join('')+`<div class="sub">Genéricos</div>`+Object.keys(T).map(k=>libBtn(`data-t="${k}"`,mk(k))).join('')+libBtn('data-p="etapas"',MINE.etapas());
 const place=it=>{snap();const R=S.room;it.x=sn(R.at+(R.W-R.at)/2);it.y=sn(R.D/2);S.items.push(it);sel=it.id;drawInsp();refresh();persist()};
-$('#lib').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;place(t==='etapas'?mk('estanteria',{name:'Estantería por etapas',w:120,sh:['Lana cardada (vellón)','Telas base para afieltrar','Para terminar: ruedos','Para terminar: planchado','Para terminar: afieltrar']}):mk(t))});
+$('#lib').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p)place(MINE[b.dataset.p]());else if(b.dataset.t)place(mk(b.dataset.t))});
 const ft=$('#f_t');ft.innerHTML=typeOpts('estanteria');
 const fill=()=>{const d=T[ft.value];$('#f_w').value=d.w;$('#f_d').value=d.d;$('#f_h').value=d.h;$('#f_n').placeholder=d.n;$('#f_shw').hidden=ft.value!=='estanteria'};
 ft.addEventListener('change',fill);fill();
@@ -526,8 +539,8 @@ function init3(){
    case 'maquina':{table(g,w,d,h,'#d8b98c');const s=Math.min(1,w/90),wh='#ece8df';bx(g,42*s,8*s,18*s,wh,-w*.12,h,0);bx(g,10*s,28*s,15*s,wh,-w*.12+16*s,h+8*s,0);bx(g,42*s,10*s,15*s,wh,-w*.12,h+30*s,0);bx(g,9*s,18*s,11*s,'#c8402f',-w*.12-17*s,h+14*s,0);break}
    case 'silla':bx(g,w,4,d,c,0,44,0);for(const sx of[-1,1])for(const sz of[-1,1])bx(g,3,44,3,k,sx*(w/2-3),0,sz*(d/2-3));bx(g,w,Math.max(5,h-48),3,c,0,48,d/2-2);break;
    case 'taburete':cy(g,w/2,w/2,4,c,0,h-4,0);for(const a of[0,1,2,3])bx(g,3,h-4,3,k,Math.cos(a*Math.PI/2+.8)*w*.33,0,Math.sin(a*Math.PI/2+.8)*w*.33);break;
-   case 'estanteria':{const n=it.sh.length,ch=(h-4)/n;bx(g,2,h,d,c,-w/2+1,0,0);bx(g,2,h,d,c,w/2-1,0,0);bx(g,w,h,1.5,k,0,0,d/2-.75);for(let i=0;i<=n;i++)bx(g,w-2,2.5,d-1,c,0,Math.min(h-2.5,i*ch+(i?1.5:0)),0);
-    if(it.cl!=='puertas')it.sh.forEach((lab,i)=>{const y0=(n-1-i)*ch+2.5,bh=Math.min(28,ch*.62),col=hc(lab);const nb=Math.max(1,Math.floor((w-6)/34));for(let b=0;b<nb;b++)bx(g,(w-6)/nb-4,bh,d*.7,col,-w/2+3+(b+.5)*(w-6)/nb,y0,-1)});
+   case 'estanteria':{const n=it.sh.length,ch=it.sp>0?it.sp:(h-4)/n,base=it.sp>0?Math.max(0,h-2.5-n*ch):0;if(base>0)bx(g,w-2,base,d-1,k,0,0,0);bx(g,2,h,d,c,-w/2+1,0,0);bx(g,2,h,d,c,w/2-1,0,0);bx(g,w,h,1.5,k,0,0,d/2-.75);for(let i=0;i<=n;i++)bx(g,w-2,2.5,d-1,c,0,Math.min(h-2.5,base+i*ch+(i&&!base?1.5:0)),0);
+    if(it.cl!=='puertas')it.sh.forEach((lab,i)=>{const y0=base+(n-1-i)*ch+2.5,bh=Math.min(28,ch*.62),col=hc(lab);const nb=Math.max(1,Math.floor((w-6)/34));for(let b=0;b<nb;b++)bx(g,(w-6)/nb-4,bh,d*.7,col,-w/2+3+(b+.5)*(w-6)/nb,y0,-1)});
     if(it.cl==='puertas'){bx(g,w/2-1,h-2,2,c,-w/4,1,-d/2+1);bx(g,w/2-1,h-2,2,c,w/4,1,-d/2+1);bx(g,1.5,12,1.5,'#555',-3,h/2,-d/2-.5);bx(g,1.5,12,1.5,'#555',3,h/2,-d/2-.5)}
     if(it.cl==='cortina')bx(g,w,h-6,1,'#b9473a',0,3,-d/2-1);break}
    case 'perchero':{for(const s of[-1,1]){bx(g,3,h,3,c,s*(w/2-3),0,0);bx(g,4,3,d,c,s*(w/2-3),0,0)}bx(g,w,3,3,c,0,h-3,0);let i=0;for(let x=-w/2+14;x<w/2-10;x+=13){const L=60+((i*37)%30);bx(g,4,L,38,hc('g'+i),x,h-6-L,0);i++}break}
